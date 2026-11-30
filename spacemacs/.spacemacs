@@ -32,13 +32,7 @@ This function should only modify configuration layer settings."
 
    ;; List of configuration layers to load.
    dotspacemacs-configuration-layers
-   '(
-     ;; ----------------------------------------------------------------
-     ;; Example of useful layers you may want to use right away.
-     ;; Uncomment some layer names and press `SPC f e R' (Vim style) or
-     ;; `M-m f e R' (Emacs style) to install them.
-     ;; ----------------------------------------------------------------
-                                        ;general
+   '(                                ;general layers
      better-defaults
      helm
      (auto-completion :variables
@@ -47,7 +41,8 @@ This function should only modify configuration layer settings."
                       auto-completion-idle-delay 0.2
                       auto-completion-private-snippets-directory nil
                       auto-completion-enable-snippets-in-popup nil
-                      auto-completion-enable-help-tooltip nil)
+                      ;; manual M-h
+                      auto-completion-enable-help-tooltip 'manual)
      treemacs
      themes-megapack
      theming
@@ -56,7 +51,7 @@ This function should only modify configuration layer settings."
      eww
      gnus
 
-                                        ;programming
+                                        ; programming
      lsp
      syntax-checking
      version-control
@@ -70,10 +65,13 @@ This function should only modify configuration layer settings."
             shell-default-height 30
             shell-default-position 'right
             shell-default-shell 'shell)
-     (conda :variables
-            conda-anaconda-home "~/conda")
+     (conda
+      :variables conda-anaconda-home (seq-find #'file-directory-p '("~/miniconda3/"
+                                                                    "~/miniconda/"
+                                                                    "~/conda/")))
      (ess
       :variables ess-r-backend 'lsp)
+
                                         ; lisp layers
      emacs-lisp
      common-lisp
@@ -87,8 +85,8 @@ This function should only modify configuration layer settings."
                                         ; data layers
      csv
      markdown
+     ;; pdf ;; requires sudo
      finance
-     pdf
 
                                         ; academic layers
                                         ; writing layers
@@ -109,10 +107,12 @@ This function should only modify configuration layer settings."
    ;; `dotspacemacs/user-config'. To use a local version of a package, use the
    ;; `:location' property: '(your-package :location "~/path/to/your-package/")
    ;; Also include the dependencies as they will not be resolved automatically.
-   dotspacemacs-additional-packages '(citeproc-org
-                                      ;; oc-csl ;; package unavailable
+   dotspacemacs-additional-packages '(calfw
+                                      citeproc-org
                                       citeproc
-                                      gptel)
+                                      org-tree-slide
+                                      visual-fill-column
+                                      hide-mode-line)
 
 
    ;; A list of packages that cannot be updated.
@@ -258,7 +258,9 @@ It should only modify the values of Spacemacs settings."
    ;; package can be defined with `:package', or a theme can be defined with
    ;; `:location' to download the theme package, refer the themes section in
    ;; DOCUMENTATION.org for the full theme specifications.
-   dotspacemacs-themes '(zonokai-red
+   dotspacemacs-themes '(anti-zenburn
+                         gruvbox-light-hard
+                         zonokai-red
                          white-sand
                          soft-stone
                          smyx
@@ -292,7 +294,7 @@ It should only modify the values of Spacemacs settings."
    ;; a non-negative integer (pixel size), or a floating-point (point size).
    ;; Point size is recommended, because it's device independent. (default 10.0)
    dotspacemacs-default-font '("Source Code Pro"
-                               :size 15.0
+                               :size 10.00
                                :weight normal
                                :width normal)
 
@@ -363,7 +365,7 @@ It should only modify the values of Spacemacs settings."
    ;; If non-nil, the paste transient-state is enabled. While enabled, after you
    ;; paste something, pressing `C-j' and `C-k' several times cycles through the
    ;; elements in the `kill-ring'. (default nil)
-   dotspacemacs-enable-paste-transient-state nil
+   dotspacemacs-enable-paste-transient-state t
 
    ;; Which-key delay in seconds. The which-key buffer is the popup listing
    ;; the commands bound to the current keystroke sequence. (default 0.4)
@@ -441,7 +443,7 @@ It should only modify the values of Spacemacs settings."
    ;; A value from the range (0..100), in increasing opacity, which describes
    ;; the transparency level of a frame when it's inactive or deselected.
    ;; Transparency can be toggled through `toggle-transparency'. (default 90)
-   dotspacemacs-inactive-transparency 90
+   dotspacemacs-inactive-transparency 40
 
    ;; A value from the range (0..100), in increasing opacity, which describes the
    ;; transparency level of a frame background when it's active or selected. Transparency
@@ -494,8 +496,10 @@ It should only modify the values of Spacemacs settings."
 
    ;; If non-nil and `dotspacemacs-activate-smartparens-mode' is also non-nil,
    ;; `smartparens-strict-mode' will be enabled in programming modes.
-   ;; (default nil)
-   dotspacemacs-smartparens-strict-mode nil
+   ;; (default nil) the default should be t!
+   ;; if mode is t and strict is nil then it borks whole files
+   ;; on unbalanced paste or delete while trying to "fix it"
+   dotspacemacs-smartparens-strict-mode t
 
    ;; If non-nil smartparens-mode will be enabled in programming modes.
    ;; (default t)
@@ -642,7 +646,8 @@ before packages are loaded."
   ;;;; structural editing and parentheses management
   ;; enable evil-cleverparens structural editing
   ;; https://practical.li/spacemacs/structural-editing/cleverparens/
-  ;; (spacemacs/toggle-evil-safe-lisp-structural-editing-on-register-hooks)
+  (spacemacs/toggle-evil-safe-lisp-structural-editing-on-register-hooks)
+
   ;; smartparens above should be on and strict
   ;; https://smartparens.readthedocs.io/en/latest/
   ;; &&&parinfer
@@ -650,9 +655,6 @@ before packages are loaded."
   ;; highlight parentheses by scope
   (remove-hook 'prog-mode-hook #'rainbow-delimiters-mode)
   (add-hook 'prog-mode-hook #'highlight-parentheses-mode)
-
-  ;; turn on editorconfig
-  (editorconfig-mode 1)
 
   ;;;; default browser
   ;; (setq browse-url-browser-function 'browse-url-generic)
@@ -663,19 +665,220 @@ before packages are loaded."
   ;; (setq auto-revert-use-notify nil) ; poll disk dont wait for os
   ;; (auto-save-visited-mode) ; make auto save same as explicit save
 
-  ;;;; orgmode agenda files
-  ;; set all after opening any *.org
-  (with-eval-after-load 'org
-    (setq org-agenda-files
-          (directory-files-recursively
-           (expand-file-name "~/org/") "\\.org$")))
+  ;;;; org agenda
 
-  ;;;; refiling
+  find and set orgmode agenda files set after opening any *.org
+  (add-hook 'org-mode-hook
+            (lambda () (setq org-agenda-files
+                             (directory-files-recursively
+                              (expand-file-name "~/org/") "\\.org$"))))
+
+  ;; (add-hook 'org-mode-hook
+  ;;           (lambda () (setq org-agenda-files
+  ;;                            (let* ((prev-org-files org-agenda-files)
+  ;;                                   (found-org-files (directory-files-recursively
+  ;;                                                     (expand-file-name "~/org/") "\\.org$"))
+  ;;                                   (combined-org-files (seq-union prev-org-files found-org-files)))
+  ;;                              (print "org files: prev, found, combined")
+  ;;                              (print prev-org-files)
+  ;;                              (print found-org-files)
+  ;;                              (print combined-org-files)
+  ;;                              combined-org-files))))
+
+  ;; refiling
   (setq org-refile-targets '((nil :maxlevel . 5)
                              (org-agenda-files :maxlevel . 5))) ;; target depths
   (setq org-refile-use-outline-path 'file) ;; breadcrumb-style outline paths
   (setq org-outline-path-complete-in-steps nil) ;; nil to show the full path in a single completion prompt
   (setq org-refile-allow-creating-parent-nodes 'confirm) ;; create new parent nodes on the fly
+
+  (setq org-todo-keywords
+        ;; #+TODO: TODO ready-to-start ACTIVE waiting-on | needs-review DONE
+        '((sequence "TODO(t)" "ready-to-start(!)" "ACTIVE(a!)" "waiting-on(w@/!)" "|" "needs-review" "DONE(d!)")))
+
+  (setq org-clock-in-switch-to-state "ACTIVE")
+
+  (setq org-clock-out-when-done '("TODO" "ready-to-start" "waiting-on" "DONE" "needs-review"))
+
+  (setq org-agenda-custom-commands
+        '(;;
+          ("t" "tagging"
+           (;;
+            (tags-todo "+@james"
+                       ((org-agenda-overriding-header "James Tasks")))
+            ;;
+            (tags-todo "+@ana"
+                       ((org-agenda-overriding-header "Ana Tasks")))
+            ;;
+            (tags-todo "-{.*}"
+                       ((org-agenda-overriding-header "Untagged Tasks")))))
+          ;;
+          ("d" "Daily Agenda"
+           ((agenda "" ((org-agenda-span 'day)
+                        (org-deadline-warning-days 7)))
+            (tags-todo "+PRIORITY=\"A\""
+                       ((org-agenda-overriding-header "High Priority Tasks")))))
+          ;;
+          ("r" "Weekly Review"
+           ((agenda ""
+                    ((org-agenda-overriding-header "Completed Tasks")
+                     (org-agenda-skip-function '(org-agenda-skip-entry-if 'nottodo 'done))
+                     (org-agenda-span 'week)))
+
+            (agenda ""
+                    ((org-agenda-overriding-header "Unfinished Scheduled Tasks")
+                     (org-agenda-skip-function '(org-agenda-skip-entry-if 'todo 'done))
+                     (org-agenda-span 'week)))))
+          ;;
+          ("w" "whats important now"
+           ;; DONE
+           ((todo "DONE"
+                  ((org-agenda-overriding-header "Completed (cutoff 12d)")
+                   (org-agenda-skip-function
+                    '(when (closed-old-p 12)
+                       (org-end-of-subtree t)))
+                   (org-agenda-sorting-strategy '(priority-down))))
+            ;; needs-review
+            (todo "needs-review"
+                  ((org-agenda-overriding-header "Completed (pending review)")
+                   (org-agenda-sorting-strategy '(priority-down))))
+            ;; waiting-on
+            (todo "waiting-on"
+                  ((org-agenda-overriding-header "Blocked")
+                   (org-agenda-sorting-strategy '(priority-down))))
+            ;; ACTIVE
+            (todo "ACTIVE"
+                  ((org-agenda-overriding-header "Now")
+                   (org-agenda-sorting-strategy '(priority-down))))
+            ;; ready-to-start
+            (todo "ready-to-start"
+                  ((org-agenda-overriding-header "Soon")
+                   (org-agenda-sorting-strategy '(priority-down))))
+            ;; TODO
+            (todo "TODO"
+                  ((org-agenda-overriding-header "Later")
+                   (org-agenda-sorting-strategy '(priority-down))))))))
+
+  (setq org-agenda-tag-filter-preset '("-noexport"))
+
+  (defun closed-old-p (days)
+    "t if current entry is closed and older than days"
+    (let ((closed (org-entry-get (point) "CLOSED")))
+      (when closed
+        (let* ((closed-time (org-time-string-to-time closed))
+               (days-seconds (* days 24 60 60))
+               (cutoff-time (time-subtract (current-time) days-seconds))
+               (ret-value (time-less-p closed-time cutoff-time)))
+          ret-value))))
+
+  (setq org-agenda-prefix-format
+        '((agenda . " %i %-12:c%?-12t% s")
+          (timeline . "  % s")
+          ;; (todo   . " %i %-12:c %b") ;; default
+          (todo   . " %i %b") ;; breadcrumbs in agenda views
+          (tags   . " %i %-12:c")
+          (search . " %i %-12:c")))
+
+  (setq org-tag-alist
+        '(;; Places
+          ;; ("@main" . ?M)
+          ;; ("@barley" . ?B)
+          ;; Devices
+          ;; ("@gpsc" . ?g)
+          ;; ("@lablinux" . ?l)
+          ;; document control
+          ("noexport" . ?X)
+          ("nofinalexport" . ?x)
+          ;; People
+          ("@james" . ?J)
+          ("@ana" . ?A)
+          ("@tayab" . ?T)
+          ("@danny" . ?D)
+          ("@bryan" . ?B)
+          ("@nevya" . ?N)
+          ;; Activities
+          ("@architecture" . ?a)
+          ("@janitorial" . ?j)
+          ("@on-fire" . ?f)
+          ("@wizardry" . ?w)
+          ("@programming" . ?p)
+          ("@communication" . ?c)
+          ("@repeats" . ?r)
+          ("@learning" . ?l)))
+
+  ;; process agenda for normies
+  (defun my/get-org-agenda-as-string ()
+    "Generate org agenda and return buffer contents as string."
+    (save-window-excursion
+      (org-agenda nil "w")  ; "w" is your custom view key
+      (with-current-buffer org-agenda-buffer-name
+        (buffer-string))))
+
+  (defun my/remove-from-later-to-end (text)
+    "Remove all lines from ^Later to end of document in TEXT."
+    (with-temp-buffer
+      (insert text)
+      (goto-char (point-min))
+      (when (re-search-forward "^Later" nil t)
+        (beginning-of-line)
+        (delete-region (point) (point-max)))
+      (buffer-string)))
+
+  (defun my/remove-lines-matching-regexes (text regexes)
+    "Remove lines from TEXT that match any regex in REGEXES list."
+    (with-temp-buffer
+      (insert text)
+      (goto-char (point-min))
+      (dolist (regex regexes)
+        (goto-char (point-min))
+        (flush-lines regex))
+      (buffer-string)))
+
+  (defun my/remove-substrings (text substrings)
+    "Remove all occurrences of SUBSTRINGS from TEXT."
+    (dolist (substr substrings text)
+      (setq text
+            (replace-regexp-in-string (regexp-quote substr) "" text))))
+
+  (defun my/replace-substrings (text substrings replacement)
+    "Remove all occurrences of SUBSTRINGS from TEXT."
+    (dolist (substr substrings text)
+      (setq text
+            (replace-regexp-in-string (regexp-quote substr) replacement text))))
+
+  (defun my/process-agenda-for-export ()
+    "Process org agenda view for supervisor export."
+    (interactive)
+    (let* ((agenda-text (my/get-org-agenda-as-string))
+           (line-removal-regexes '("^──────*─────$" "^Completed (pending review)$"))
+           (subline-removal-strings '("process->" "W.I.N.->" "DONE "
+                                      "waiting-on " "ready-to-start "
+                                      "needs-review "
+                                      "TODO " "active "))
+           (processed-text agenda-text))
+
+      ;; Remove from "Later" to end
+      (setq processed-text (my/remove-from-later-to-end processed-text))
+
+      ;; Remove lines matching regexes
+      (setq processed-text (my/remove-lines-matching-regexes
+                            processed-text line-removal-regexes))
+
+      ;; Remove substrings
+      (setq processed-text (my/remove-substrings
+                            processed-text subline-removal-strings))
+
+      ;; Replace substrings
+      (setq processed-text (my/replace-substrings processed-text '("-> ") " -- "))
+      (setq processed-text (my/replace-substrings processed-text '("->") " -- "))
+
+      ;; Display result in new buffer
+      (with-current-buffer (get-buffer-create "*Agenda Export*")
+        (erase-buffer)
+        (insert processed-text)
+        (goto-char (point-min))
+        (switch-to-buffer (current-buffer)))))
+  ;;;; end org agenda
 
   ;;;; Org Tree Slide presentation
   ;; https://github.com/takaxp/org-tree-slide
@@ -843,128 +1046,18 @@ before packages are loaded."
           ("M-q" . org-tree-slide-mode)))
   ;;;; end presentation
 
-  ;;;; org agenda
-  (setq org-todo-keywords
-        ;; #+TODO: TODO ready-to-start ACTIVE waiting-on | needs-review DONE
-        '((sequence "TODO(t)" "ready-to-start(!)" "ACTIVE(a!)" "waiting-on(w@/!)" "|" "needs-review" "DONE(d!)")))
 
-  (setq org-clock-in-switch-to-state "ACTIVE")
 
-  (setq org-clock-out-when-done '("TODO" "ready-to-start" "waiting-on" "DONE" "needs-review"))
 
-  (setq org-agenda-custom-commands
-        '(;;
-          ("t" "tagging"
-           (;;
-            (tags-todo "+@james"
-                       ((org-agenda-overriding-header "James Tasks")))
-            ;;
-            (tags-todo "+@ana"
-                       ((org-agenda-overriding-header "Ana Tasks")))
-            ;;
-            (tags-todo "-{.*}"
-                       ((org-agenda-overriding-header "Untagged Tasks")))))
-          ;;
-          ("d" "Daily Agenda"
-           ((agenda "" ((org-agenda-span 'day)
-                        (org-deadline-warning-days 7)))
-            (tags-todo "+PRIORITY=\"A\""
-                       ((org-agenda-overriding-header "High Priority Tasks")))))
-          ;;
-          ("r" "Weekly Review"
-           ((agenda ""
-                    ((org-agenda-overriding-header "Completed Tasks")
-                     (org-agenda-skip-function '(org-agenda-skip-entry-if 'nottodo 'done))
-                     (org-agenda-span 'week)))
 
-            (agenda ""
-                    ((org-agenda-overriding-header "Unfinished Scheduled Tasks")
-                     (org-agenda-skip-function '(org-agenda-skip-entry-if 'todo 'done))
-                     (org-agenda-span 'week)))))
-          ;;
-          ("w" "whats important now"
-           ;; DONE
-           ((todo "DONE"
-                  ((org-agenda-overriding-header "Completed (cutoff 12d)")
-                   (org-agenda-skip-function
-                    '(when (closed-old-p 12)
-                       (org-end-of-subtree t)))
-                   (org-agenda-sorting-strategy '(priority-down))))
-            ;; needs-review
-            (todo "needs-review"
-                  ((org-agenda-overriding-header "Completed (pending review)")
-                   (org-agenda-sorting-strategy '(priority-down))))
-            ;; waiting-on
-            (todo "waiting-on"
-                  ((org-agenda-overriding-header "Blocked")
-                   (org-agenda-sorting-strategy '(priority-down))))
-            ;; ACTIVE
-            (todo "ACTIVE"
-                  ((org-agenda-overriding-header "Whats Important Now")
-                   (org-agenda-sorting-strategy '(priority-down))))
-            ;; ready-to-start
-            (todo "ready-to-start"
-                  ((org-agenda-overriding-header "Soon")
-                   (org-agenda-sorting-strategy '(priority-down))))
-            ;; TODO
-            (todo "TODO"
-                  ((org-agenda-overriding-header "Later")
-                   (org-agenda-sorting-strategy '(priority-down))))))))
 
-  (setq org-agenda-tag-filter-preset '("-noexport"))
 
-  (defun closed-old-p (days)
-    "t if current entry is closed and older than days"
-    (let ((closed (org-entry-get (point) "CLOSED")))
-      (when closed
-        (let* ((closed-time (org-time-string-to-time closed))
-               (days-seconds (* days 24 60 60))
-               (cutoff-time (time-subtract (current-time) days-seconds))
-               (ret-value (time-less-p closed-time cutoff-time)))
-          ret-value))))
-
-  (setq org-agenda-prefix-format
-        '((agenda . " %i %-12:c%?-12t% s")
-          (timeline . "  % s")
-          ;; (todo   . " %i %-12:c %b") ;; default
-          (todo   . " %i %b")
-          (tags   . " %i %-12:c")
-          (search . " %i %-12:c")))
-
-  (setq org-tag-alist
-        '(;; Places
-          ;; ("@main" . ?M)
-          ;; ("@barley" . ?B)
-          ;; Devices
-          ;; ("@gpsc" . ?g)
-          ;; ("@lablinux" . ?l)
-          ;; document control
-          ("noexport" . ?X)
-          ("nofinalexport" . ?x)
-          ;; People
-          ("@james" . ?J)
-          ("@ana" . ?A)
-          ("@tayab" . ?T)
-          ("@danny" . ?D)
-          ("@bryan" . ?B)
-          ("@nevya" . ?N)
-          ;; Activities
-          ("@architecture" . ?a)
-          ("@janitorial" . ?j)
-          ("@on-fire" . ?f)
-          ("@wizardry" . ?w)
-          ("@programming" . ?p)
-          ("@communication" . ?c)
-          ("@repeats" . ?r)
-          ("@learning" . ?l)))
-  ;;;; end org agenda
-
-  ;;;; allow slime/common lisp to talk to emacs
+;;;; allow slime/common lisp to talk to emacs
   ;; (setq slime-enable-evaluate-in-emacs t) ;; enables lisp to execute arbitrary code in emacs. dangerously cool
 
   ;;;; lisp implementations
   ;; start the first found in the list: M-x slime
-  ;; select an implementation from the list: M-- M-x slime &&&
+  ;; select an implementation from the list using negative prefix: M-- M-x slime
   (setq slime-lisp-implementations
         '((sbcl ("sbcl") :coding-system utf-8-unix)
           (sbcl-32G-heap ("sbcl""--dynamic-space-size" "32768") :coding-system utf-8-unix)
@@ -1013,28 +1106,29 @@ before packages are loaded."
   ;; (setq message-directory "~/email")
   ;;;; end gnus
 
-  ;; ;;;; gptel
-  ;; ;; make a default model
-  ;; (setq gptel-model "claude-sonnet-4-5"
-  ;;       gptel-backend (gptel-make-anthropic "claude"
-  ;;                       :stream t
-  ;;                       :key "key&&&"))
+  ;;;; gptel
+  ;; make a default model
+  (setq gptel-model "claude-sonnet-4-5"
+        gptel-backend (gptel-make-anthropic "claude"
+                        :stream t
+                        :key "k3y"))
 
-  ;; ;; register a backend
-  ;; ;; (gptel-make-ollama "ollama" ; Any name of your choosing
-  ;; ;;   :host "localhost:11434" ; Where it's running
-  ;; ;;   :stream t ;Stream responses
-  ;; ;;   :models '("zephyr" "ollama3" ; List of models
-  ;; ;;             default))
+  ;; register a backend
+  ;; (gptel-make-ollama "ollama" ; Any name of your choosing
+  ;;   :host "localhost:11434" ; Where it's running
+  ;;   :stream t ;Stream responses
+  ;;   :models '("zephyr" "ollama3" ; List of models
+  ;;             default))
 
-  ;; ;; default format
-  ;; (setq gptel-default-mode "org-mode")
+  ;; default format
+  (setq gptel-default-mode "org-mode")
 
-  ;; ;; keybindings
-  ;; (spacemacs/set-leader-keys "$s" 'gptel-send)
+  ;; keybindings
+  (spacemacs/set-leader-keys "$s" 'gptel-send)
+  ;;;; end gptel
 
   (defun absorb-weird-parens-at-the-end-of-user-config ()
-    (print "auto generated stuff below was messing up my user config parens.")))
+    (print "auto generated stuff below was messing up my user config parens. Note: if there are no problems above, this is followed by three (3) parens!")))
 
 
 
