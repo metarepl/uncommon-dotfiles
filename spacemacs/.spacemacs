@@ -1119,7 +1119,7 @@ before packages are loaded."
   (setq gptel-backend (gptel-make-anthropic "claude"
                         :stream t
                         :models '(claude-fable-5-2)
-                        :key (lambda () (auth-source-pass-get 'secret "ai/anth"))))
+                        :key (lambda () (auth-source-pass-get 'secret "ai/anthropic"))))
   (setq gptel-model 'claude-fable-5-2)
 
   ;; register a backend
