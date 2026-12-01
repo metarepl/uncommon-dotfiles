@@ -50,6 +50,7 @@ This function should only modify configuration layer settings."
                                         ; networking
      eww
      gnus
+     pass
 
                                         ; programming
      lsp
@@ -114,7 +115,6 @@ This function should only modify configuration layer settings."
                                       visual-fill-column
                                       hide-mode-line)
 
-
    ;; A list of packages that cannot be updated.
    dotspacemacs-frozen-packages '()
 
@@ -135,6 +135,7 @@ This function should only modify configuration layer settings."
 This function is called at the very beginning of Spacemacs startup,
 before layer configuration.
 It should only modify the values of Spacemacs settings."
+
   ;; This setq-default sexp is an exhaustive list of all the supported
   ;; spacemacs settings.
   (setq-default
@@ -639,6 +640,10 @@ configuration.
 Put your configuration code here, except for variables that should be set
 before packages are loaded."
 
+  ;;;; pass keys
+  (require 'auth-source-pass)
+  (auth-source-pass-enable)
+  ;; (auth-source-pass-get 'secret "a/b")
 
   ;;;; mermaid executable
   ;; (setq ob-mermaid-cli-path "/home/user/.var/app/org.gnu.emacs/data/node/bin/mmdc")
@@ -650,8 +655,10 @@ before packages are loaded."
 
   ;; smartparens above should be on and strict
   ;; https://smartparens.readthedocs.io/en/latest/
+
   ;; &&&parinfer
   ;; https://shaunlebron.github.io/parinfer/
+
   ;; highlight parentheses by scope
   (remove-hook 'prog-mode-hook #'rainbow-delimiters-mode)
   (add-hook 'prog-mode-hook #'highlight-parentheses-mode)
@@ -1111,7 +1118,7 @@ before packages are loaded."
   (setq gptel-model "claude-sonnet-4-5"
         gptel-backend (gptel-make-anthropic "claude"
                         :stream t
-                        :key "k3y"))
+                        :key (auth-source-pass-get 'secret "ai/anth")))
 
   ;; register a backend
   ;; (gptel-make-ollama "ollama" ; Any name of your choosing
