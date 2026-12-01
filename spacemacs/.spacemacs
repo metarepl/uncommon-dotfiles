@@ -643,7 +643,7 @@ before packages are loaded."
   ;;;; pass keys
   (require 'auth-source-pass)
   (auth-source-pass-enable)
-  ;; (auth-source-pass-get 'secret "a/b")
+  ;; (lambda () (auth-source-pass-get 'secret "a/b"))
 
   ;;;; mermaid executable
   ;; (setq ob-mermaid-cli-path "/home/user/.var/app/org.gnu.emacs/data/node/bin/mmdc")
@@ -674,7 +674,7 @@ before packages are loaded."
 
   ;;;; org agenda
 
-  find and set orgmode agenda files set after opening any *.org
+  ;; find and set orgmode agenda files set after opening any *.org
   (add-hook 'org-mode-hook
             (lambda () (setq org-agenda-files
                              (directory-files-recursively
@@ -1115,10 +1115,12 @@ before packages are loaded."
 
   ;;;; gptel
   ;; make a default model
-  (setq gptel-model "claude-sonnet-4-5"
-        gptel-backend (gptel-make-anthropic "claude"
+
+  (setq gptel-backend (gptel-make-anthropic "claude"
                         :stream t
-                        :key (auth-source-pass-get 'secret "ai/anth")))
+                        :models '(claude-fable-5-2)
+                        :key (lambda () (auth-source-pass-get 'secret "ai/anth"))))
+  (setq gptel-model 'claude-fable-5-2)
 
   ;; register a backend
   ;; (gptel-make-ollama "ollama" ; Any name of your choosing
