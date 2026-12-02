@@ -261,7 +261,6 @@ It should only modify the values of Spacemacs settings."
    ;; DOCUMENTATION.org for the full theme specifications.
    dotspacemacs-themes '(anti-zenburn
                          gruvbox-light-hard
-                         zonokai-red
                          white-sand
                          soft-stone
                          smyx
@@ -269,12 +268,17 @@ It should only modify the values of Spacemacs settings."
                          heroku
                          hc-zenburn
                          eziam-dusk
+                         ;; borken names at startup
                          ;; ef-arcadia
-                         em-melissa-dark
+                         ;; zonokai-red
+                         ;; end borken
+                         ef-melissa-dark
+                         ef-melissa-light
                          doom-zenburn
                          alect-light-alt
-                         gruvbox-light-hard
-                         anti-zenburn)
+                         anti-zenburn
+                         gruvbox-light-hard)
+
 
    ;; Set the theme for the Spaceline. Supported themes are `spacemacs',
    ;; `all-the-icons', `custom', `doom', `vim-powerline' and `vanilla'. The
