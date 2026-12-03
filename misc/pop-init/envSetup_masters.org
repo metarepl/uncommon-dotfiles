@@ -1,0 +1,135 @@
+* advanced environment
+** spatial tools
+
+guix pull
+guix package -u
+
+guix install qgis
+guix install gdal
+
+** plot vega
+ sudo apt-get install liblas-dev liblapack-dev
+
+** python language server
+guix install node
+
+** normalize conda environment
+
+guix install python-rasterio
+pip install rasterio
+pip install matplotlib
+guix install python-numpy
+guix install python-matplotlib
+guix install is good, but sbcl in emacs calling to py causes environment and loading issues
+
+** orpheo tool box
+
+#+begin_src bash
+  cd ~/Downloads
+  curl https://www.orfeo-toolbox.org/packages/archives/OTB/OTB-9.0.0-Linux.tar.gz -O
+
+  mkdir ~/otb
+  tar xf ~/Downloads/OTB-9.0.0-Linux.tar.gz --one-top-level=/home/user/otb
+  source ~/otb/otbenv.profile
+
+  otbcli_Smoothing -help # test installation
+#+end_src
+
+** segment geospatial
+
+https://samgeo.gishub.org/
+
+conda create -n geo -c conda-forge --no-default-packages mamba
+conda activate geo
+mamba install -c conda-forge python segment-geospatial groundingdino-py segment-anything-fast jupyter
+
+** grid
+
+poissonfish.github.io
+
+# sudo apt-get install libxcb-cursor-dev
+conda create -n grid -c conda-forge --no-default-packages mamba
+conda activate grid
+mamba install -c conda-forge python rasterio qt pyqt
+pip install photo_grid
+
+** model environment
+
+conda create -n model --no-default-packages mamba
+conda activate model
+
+full requirements
+mamba install  -c conda-forge -c timeseriesai -c pytorch python shapely aenum scikit-learn lightgbm "geopandas<1" sentinelhub eo-learn eo-learn-visualization fastai numba timeseriesai::tsai cuda-toolkit pytorch pytorch::pytorch-cuda ipykernel
+
+worked
+mamba install  -c conda-forge -c timeseriesai -c pytorch \
+eo-learn eo-learn-visualization ipykernel \
+"geopandas<1" python shapely aenum sentinelhub numba \
+fastai timeseriesai::tsai scikit-learn \
+lightgbm pytorch pytorch-cuda
+#
+# cuda-toolkit # borked
+
+try constrain py version: 12 hour run, massive mem usage
+conda install  -c conda-forge -c timeseriesai -c pytorch \
+"python<=3.11" \
+ipykernel "geopandas<1" shapely aenum sentinelhub numba \
+fastai timeseriesai::tsai scikit-learn \
+lightgbm pytorch pytorch-cuda cuda-toolkit \
+eo-learn eo-learn-visualization
+
+worked
+mamba install  -c conda-forge -c timeseriesai -c pytorch \
+"python" \
+ipykernel "geopandas<1" shapely aenum sentinelhub numba \
+fastai timeseriesai::tsai scikit-learn lightgbm \
+eo-learn eo-learn-visualization
+#
+conda list | grep pytorch # version is 2.0.0
+pip install torch==2.0.0
+
+** analysis environment
+
+create conda environment
+#+begin_src bash
+      conda create -n analysis --no-default-packages mamba
+      conda activate analysis
+      mamba install  -c conda-forge gdal sbcl python gsl pingouin scikit-learn scipy statsmodels geopandas rasterio curl numpy r matplotlib scikit-plot
+#+end_src
+
+RCL set R library path variable for compilation
+#+begin_src lisp
+  ;; open analysis.lisp
+  ;; get conda env
+  ;; M-x conda-env-activate "analysis"
+  ;; attach repl
+  ;; M-- ,' "qlot-8G-heap"
+
+  (ql:quickload :rcl) ;; errors on compilation, cant find libR.so
+  ;; in file .qlot/dists/quicklisp/software/rcl-20201220-http/config.lisp
+
+  ;; modify path to find libR.so
+  ;; to wherever library for R is. /path-to/R/lib/
+  ;;   if: /home/<user>/miniconda3/envs/analysis/lib/R/lib/libR.so
+  ;; then: /home/<user>/miniconda3/envs/analysis/lib/R/
+  (defvar *r-home*
+    ;; ...
+    ;; from
+    ;; #-(or darwin windows) "/usr/lib/R/"
+    ;; delete the line and change to
+    #-(or darwin windows) "/home/<user>/miniconda3/envs/analysis/lib/R/"
+    )
+
+  ;; kill repl ,q RET
+  ;; restart repl
+  (ql:quickload :rcl) ; success
+  ;; kill repl
+#+end_src
+
+set cran mirror
+edit file "/home/<user>/miniconda3/envs/analysis/lib/R/library/base/R/Rprofile"
+# from
+# options(repos = c(CRAN="@CRAN@"))
+# to
+options(repos = c(CRAN="https://mirror.csclub.uwaterloo.ca/CRAN/"))
+
